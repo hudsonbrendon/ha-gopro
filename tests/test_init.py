@@ -125,3 +125,22 @@ async def test_wake_waits_for_advertisement(hass: HomeAssistant, mock_api) -> No
     ) as waited, pytest.raises(HomeAssistantError, match="30 s"):
         await entry.runtime_data.async_wake()
     assert waited.call_args.args[2] == {"address": "FE:48:E2:25:97:EB", "connectable": True}
+
+
+async def test_controller_wedge_raises_repair_and_uses_legacy(hass: HomeAssistant, mock_api) -> None:
+    from homeassistant.helpers import issue_registry as ir
+    from pygopro import CameraState, GoProControllerUnavailableError
+
+    entry = await _setup(hass)
+    mock_api.get_state.side_effect = GoProControllerUnavailableError("503")
+    mock_api.get_legacy_status.return_value = CameraState({70: 33, 10: 0}, {2: 39, 3: 8, 83: 1})
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.gopro_max2_controle_travado").state == "on"
+    assert hass.states.get("sensor.gopro_max2_bateria").state == "33"  # read through /gp/gpControl/status
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "controller_unavailable_C0000000008832") is not None
+    mock_api.get_state.side_effect = None
+    mock_api.get_state.return_value = CameraState({70: 34}, {2: 39})
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "controller_unavailable_C0000000008832") is None
