@@ -12,7 +12,7 @@ mutagen
 numpy
 pyserial
 pytest-homeassistant-custom-component==0.13.375
-python-gopro==0.1.1
+python-gopro==0.1.2
 PyTurboJPEG
 ruff
 serialx

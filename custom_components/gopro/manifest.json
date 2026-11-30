@@ -28,9 +28,9 @@
     "pygopro"
   ],
   "requirements": [
-    "python-gopro==0.1.1"
+    "python-gopro==0.1.2"
   ],
-  "version": "0.1.3",
+  "version": "0.1.4",
   "zeroconf": [
     "_gopro-web._tcp.local."
   ]

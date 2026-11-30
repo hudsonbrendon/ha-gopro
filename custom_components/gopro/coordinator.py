@@ -63,6 +63,7 @@ _LOGGER = logging.getLogger(__name__)
 T = TypeVar("T")
 STORE_VERSION = 1
 BLE_WAIT_SECONDS = 30
+FIRMWARE_RETRY = timedelta(minutes=30)
 
 
 @dataclass
@@ -294,8 +295,9 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
     async def _fetch_firmware(self, data: GoProData) -> None:
         try:
             data.firmware = await latest_for(data.info.model_number, async_get_clientsession(self.hass))
-        except GoProError as err:
-            _LOGGER.debug("firmware catalogue: %s", err)
+        except Exception as err:  # noqa: BLE001 - internet hiccups must not kill the task silently
+            _LOGGER.debug("firmware catalogue failed, retrying in 30 min: %s", err)
+            self._last["firmware"] = dt_util.utcnow() - FIRMWARE_REFRESH + FIRMWARE_RETRY
             return
         self.async_update_listeners()
 
@@ -365,8 +367,12 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
                         await asyncio.sleep(3)
                 else:
                     raise HomeAssistantError("A câmera acordou no Bluetooth mas não voltou para o Wi-Fi a tempo.")
-            except GoProError as err:
-                raise HomeAssistantError(f"Falha ao acordar pelo Bluetooth: {err}") from err
+            except HomeAssistantError:
+                raise
+            except Exception as err:
+                raise HomeAssistantError(
+                    f"Não consegui conectar na câmera pelo Bluetooth (alcance/interferência do adaptador ou proxy): {err}"
+                ) from err
             finally:
                 await ble.disconnect()
         await self.async_refresh()
