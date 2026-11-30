@@ -30,7 +30,7 @@
   "requirements": [
     "python-gopro==0.1.1"
   ],
-  "version": "0.1.1",
+  "version": "0.1.2",
   "zeroconf": [
     "_gopro-web._tcp.local."
   ]

@@ -57,6 +57,14 @@ def mock_api() -> Generator[AsyncMock]:
         api = cls.return_value
         api.host = ENTRY_DATA["host"]
         api.get_info.return_value = INFO
+
+        async def request(path, params=None, **kw):
+            if path == "/gopro/camera/info":
+                return {"model_number": 64, "model_name": "MAX2", "firmware_version": INFO.firmware_version,
+                        "serial_number": INFO.serial_number}
+            return {}
+
+        api.request.side_effect = request
         api.get_schema.return_value = Schema.from_json(SCHEMA)
         live = {"status": dict(STATE.status), "settings": dict(STATE.settings)}
 

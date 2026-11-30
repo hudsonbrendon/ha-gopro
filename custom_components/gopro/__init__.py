@@ -33,7 +33,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoProConfigEntry) -> boo
     except GoProError as err:
         raise ConfigEntryNotReady(f"GoPro inacessível e sem cache: {err}") from err
     entry.runtime_data = coordinator
-    await coordinator.async_refresh()
+    if coordinator.data.online:
+        await coordinator.async_refresh()
+    else:
+        coordinator.update_interval = coordinator.offline_interval
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True

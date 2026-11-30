@@ -97,3 +97,14 @@ async def test_zeroconf_discovery(hass: HomeAssistant, mock_api) -> None:
     assert result["step_id"] == "discovery_confirm"
     flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
     assert flows and flows[0]["context"]["unique_id"] == "C3524224658832"
+
+
+async def test_starts_from_cache_when_asleep(hass: HomeAssistant, mock_api) -> None:
+    entry = await _setup(hass)
+    await hass.config_entries.async_unload(entry.entry_id)
+    mock_api.request.side_effect = GoProConnectionError("asleep")
+    mock_api.get_state.side_effect = GoProConnectionError("asleep")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.gopro_max2_online").state == "off"
+    assert hass.states.get("select.gopro_max2_resolucao") is not None

@@ -115,7 +115,8 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
         """Build initial data from the camera, or from the cache when it is asleep."""
         cached = await self._store.async_load() or {}
         try:
-            info = await self.api.get_info()
+            # quick probe: a sleeping camera must not hold Home Assistant's startup
+            info = CameraInfo.from_json(await self.api.request("/gopro/camera/info", timeout=4))
             schema = await self.api.get_schema()
             state = await self.api.get_state()
             online = True
@@ -287,10 +288,15 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
         if not self._due("firmware", FIRMWARE_REFRESH):
             return
         self._mark("firmware")
+        self.config_entry.async_create_background_task(self.hass, self._fetch_firmware(data), "gopro firmware catalogue")
+
+    async def _fetch_firmware(self, data: GoProData) -> None:
         try:
             data.firmware = await latest_for(data.info.model_number, async_get_clientsession(self.hass))
         except GoProError as err:
             _LOGGER.debug("firmware catalogue: %s", err)
+            return
+        self.async_update_listeners()
 
     # -- actions -------------------------------------------------------------------------------------
 
