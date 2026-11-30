@@ -31,7 +31,10 @@ written from reverse engineering the camera firmware.
 - **Controls**: record (switch), shutter/stop, **HiLight**, **locate** (beeps and blinks), presets and preset
   groups, keep awake, live **preview**, turbo transfer, **sleep**, **wake over Bluetooth**, clock sync,
   Protune reset, clear new-media flag, delete last file.
-- **Camera entity**: last capture thumbnail, and the live preview stream (MPEG-TS the camera sends over UDP 8554).
+- **Camera entity**: last capture thumbnail, and the live preview stream (MPEG-TS the camera sends over UDP 8554,
+  served by Home Assistant as HLS; H.265 + AAC on the MAX2). A preview opened by a dashboard stops by itself when nobody
+  watches it; the *Preview* switch keeps it on.
+- **Last capture details**: type, size, duration, resolution, projection and HiLights (count and positions).
 - **Media browser**: browse the SD card with thumbnails; videos play the low-resolution proxy (LRV), photos the screennail.
 - **New capture event** entity plus the `gopro_new_media` event, and optional **automatic download** of every
   new capture to `/media/gopro/<serial>/`.
@@ -42,8 +45,9 @@ written from reverse engineering the camera firmware.
   `list_media`, `request` (any `/gopro`/`/gp` endpoint), `wake`, `provision_wifi`, `get_state`.
 
 When the camera auto powers off, the entities that need it become unavailable and the last known
-values stay in the diagnostic ones. Commands wake it over Bluetooth first when a Bluetooth adapter or
-proxy can see it (option).
+values stay in the diagnostic ones. Commands wake it over Bluetooth first when a **connectable** Bluetooth
+adapter or ESPHome proxy can reach it (option). A sleeping camera advertises weakly: put a proxy in the same
+room, and pair it once (camera in pairing mode → *Reconfigure → Read credentials over Bluetooth*).
 
 ## Installation
 
