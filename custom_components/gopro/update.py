@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
-from homeassistant.components.update import UpdateDeviceClass, UpdateEntity
+from homeassistant.components.update import (
+    UpdateDeviceClass,
+    UpdateEntity,
+    UpdateEntityFeature,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from pygopro.firmware import html_to_text
@@ -19,6 +23,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoProConfigEntry, async_
 class FirmwareUpdate(GoProEntity, UpdateEntity):
     _attr_name = "Firmware"
     _attr_device_class = UpdateDeviceClass.FIRMWARE
+    _attr_supported_features = UpdateEntityFeature.RELEASE_NOTES
     requires_online = False
 
     def __init__(self, coordinator: GoProCoordinator) -> None:

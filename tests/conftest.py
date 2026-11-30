@@ -80,6 +80,7 @@ def mock_api() -> Generator[AsyncMock]:
         api.get_media_list.return_value = MEDIA
         api.get_last_captured.return_value = "100GOPRO/GS010010.360"
         api.get_mobile_offload_state.return_value = {"new_media": 1}
+        api.get_media_info.return_value = {"dur": "6", "w": "3008", "h": "960", "hc": "2", "hi": [2213, 3431], "prjn": "0"}
         api.get_cohn_status.return_value = CohnStatus(True, "NETWORK_CONNECTED", "gopro", "x", "192.168.31.101", True, "Casa", "0457479ab60a")
         yield api
 

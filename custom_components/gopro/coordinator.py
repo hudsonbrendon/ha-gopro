@@ -81,6 +81,7 @@ class GoProData:
     last_seen: datetime | None = None
     last_error: str | None = None
     offload: dict[str, Any] = field(default_factory=dict)
+    last_media_info: dict[str, Any] = field(default_factory=dict)
 
 
 class GoProCoordinator(DataUpdateCoordinator[GoProData]):
@@ -271,6 +272,11 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
         last = await self.api.get_last_captured()
         previous = data.last_captured
         data.last_captured = last
+        if last and (last != previous or not data.last_media_info):
+            try:
+                data.last_media_info = await self.api.get_media_info(last)
+            except GoProError:
+                data.last_media_info = {}
         self._mark("media")
         if last and previous and last != previous or last and previous is None and "media_seen" in self._last:
             self._new_media(last)

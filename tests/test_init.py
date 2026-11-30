@@ -31,8 +31,10 @@ async def test_entities(hass: HomeAssistant, mock_api) -> None:
     assert hass.states.get("switch.gopro_max2_gps").state == "on"
     assert hass.states.get("sensor.gopro_max2_modo_atual").state == "Video"
     assert hass.states.get("sensor.gopro_max2_preset_ativo").state == "360 Video"
-    assert hass.states.get("sensor.gopro_max2_ultima_midia").state == "100GOPRO/GS010010.360"
-    assert hass.states.get("update.gopro_max2_firmware") is not None
+    last = hass.states.get("sensor.gopro_max2_ultima_midia")
+    assert last.state == "100GOPRO/GS010010.360"
+    assert last.attributes["destaques"] == 2 and last.attributes["resolucao"] == "3008x960" and last.attributes["duracao_s"] == 6
+    assert hass.states.get("update.gopro_max2_firmware").attributes["supported_features"] & 16
     assert hass.states.get("camera.gopro_max2") is not None
 
 

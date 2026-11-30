@@ -133,10 +133,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoProConfigEntry, async_
 def _last_media_attrs(d: GoProData) -> dict[str, Any]:
     if not d.last_captured:
         return {}
+    out: dict[str, Any] = {}
     for m in reversed(d.media):
         if m.path == d.last_captured:
-            return {"tamanho": m.size, "criado": m.created.isoformat() if m.created else None, "tipo": "video" if m.is_video else "foto"}
-    return {}
+            out = {"tamanho": m.size, "criado": m.created.isoformat() if m.created else None, "tipo": "video" if m.is_video else "foto"}
+            break
+    i = d.last_media_info or {}
+    if i:
+        if i.get("dur") not in (None, ""):
+            out["duracao_s"] = int(i["dur"])
+        if i.get("w") and i.get("h"):
+            out["resolucao"] = f"{i['w']}x{i['h']}"
+        if "hc" in i:
+            out["destaques"] = int(i["hc"])
+            out["destaques_ms"] = i.get("hi") or []
+        for src, dst in (("fps", "fps"), ("prjn", "projecao"), ("ao", "audio"), ("cre", "criado_epoch"), ("gumi", "gumi")):
+            if i.get(src) not in (None, ""):
+                out[dst] = i[src]
+    return out
 
 
 def _sd_used(d: GoProData) -> float | None:
