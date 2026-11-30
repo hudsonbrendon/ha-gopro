@@ -14,7 +14,7 @@ from typing import Any, TypeVar
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
-from homeassistant.core import HomeAssistant
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -117,6 +117,17 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
     async def async_load(self) -> None:
         """Build initial data from the camera, or from the cache when it is asleep."""
         cached = await self._store.async_load() or {}
+        if cached.get("schema") and self.hass.state is not CoreState.running:
+            # During HA startup never touch the network: a sleeping camera would keep this setup pending and
+            # the "bootstrap stage 2" timeout cancels it for good. Real data arrives with the first refresh.
+            self.data = GoProData(
+                info=CameraInfo.from_json(cached["info"]),
+                schema=Schema.from_json(cached["schema"]),
+                state=CameraState.from_json(cached.get("state") or {}),
+                presets=parse_presets(cached.get("presets") or {}),
+                online=False,
+            )
+            return
         try:
             # quick probe: a sleeping camera must not hold Home Assistant's startup
             info = CameraInfo.from_json(await self.api.request("/gopro/camera/info", timeout=4))

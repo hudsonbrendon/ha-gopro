@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.const import EVENT_HOMEASSISTANT_STARTED
+from homeassistant.core import CoreState, HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
@@ -37,6 +38,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoProConfigEntry) -> boo
         await coordinator.async_refresh()
     else:
         coordinator.update_interval = coordinator.offline_interval
+        if hass.state is not CoreState.running:
+            # first real poll right after startup instead of waiting the offline interval
+            hass.bus.async_listen_once(
+                EVENT_HOMEASSISTANT_STARTED, lambda _e: hass.async_create_task(coordinator.async_request_refresh())
+            )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
