@@ -62,6 +62,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 T = TypeVar("T")
 STORE_VERSION = 1
+BLE_WAIT_SECONDS = 30
 
 
 @dataclass
@@ -332,7 +333,23 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
         async with self._wake_lock:
             device = bluetooth.async_ble_device_from_address(self.hass, address, connectable=True)
             if device is None:
-                raise HomeAssistantError("A câmera não está anunciando no Bluetooth (fora de alcance ou bateria descarregada).")
+                # a sleeping camera advertises sparsely: wait for the next advertisement
+                try:
+                    await bluetooth.async_process_advertisements(
+                        self.hass,
+                        lambda _info: True,
+                        {"address": address, "connectable": True},
+                        bluetooth.BluetoothScanningMode.ACTIVE,
+                        BLE_WAIT_SECONDS,
+                    )
+                except TimeoutError:
+                    pass
+                device = bluetooth.async_ble_device_from_address(self.hass, address, connectable=True)
+            if device is None:
+                raise HomeAssistantError(
+                    "A câmera não apareceu no Bluetooth do Home Assistant em 30 s "
+                    "(desligada de vez, fora de alcance ou sem proxy Bluetooth por perto)."
+                )
             ble = GoProBle(device, connect_func=establish_connection)
             try:
                 await ble.connect()

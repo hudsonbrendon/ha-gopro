@@ -108,3 +108,20 @@ async def test_starts_from_cache_when_asleep(hass: HomeAssistant, mock_api) -> N
     await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.gopro_max2_online").state == "off"
     assert hass.states.get("select.gopro_max2_resolucao") is not None
+
+
+async def test_wake_waits_for_advertisement(hass: HomeAssistant, mock_api) -> None:
+    from unittest.mock import patch
+
+    import pytest
+    from homeassistant.exceptions import HomeAssistantError
+
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="C0000000008832", data={**ENTRY_DATA, "ble_address": "FE:48:E2:25:97:EB"})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    with patch("custom_components.gopro.coordinator.bluetooth.async_ble_device_from_address", return_value=None), patch(
+        "custom_components.gopro.coordinator.bluetooth.async_process_advertisements", side_effect=TimeoutError
+    ) as waited, pytest.raises(HomeAssistantError, match="30 s"):
+        await entry.runtime_data.async_wake()
+    assert waited.call_args.args[2] == {"address": "FE:48:E2:25:97:EB", "connectable": True}
