@@ -62,7 +62,8 @@ The first Bluetooth connection needs the camera in pairing mode:
 
 ## Good to know
 
-- **Never call `/gopro/camera/control/wired_usb`** (the integration blocks it). On the MAX2 it leaves every
+- **Never call `/gopro/camera/control/wired_usb`** (the integration blocks it). On the MAX2, sent while the camera
+  shows its "USB connected" screen (it is harmless over Wi-Fi), it leaves every
   `/gopro/*` route answering `503 "Unable to establish comminucation with settings controller"`. The power
   button only suspends the camera, so the fix is to **remove the battery for 10 s**. The integration raises a
   repair issue when it sees this state and keeps reading statuses through the legacy API meanwhile.
