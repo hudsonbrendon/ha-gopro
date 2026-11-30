@@ -1,0 +1,34 @@
+{
+  "services": {
+    "set_setting": {
+      "service": "mdi:tune"
+    },
+    "load_preset": {
+      "service": "mdi:tune-variant"
+    },
+    "download_media": {
+      "service": "mdi:download"
+    },
+    "delete_media": {
+      "service": "mdi:delete"
+    },
+    "delete_all_media": {
+      "service": "mdi:delete-forever"
+    },
+    "list_media": {
+      "service": "mdi:folder-multiple-image"
+    },
+    "request": {
+      "service": "mdi:api"
+    },
+    "wake": {
+      "service": "mdi:bluetooth-connect"
+    },
+    "provision_wifi": {
+      "service": "mdi:wifi-cog"
+    },
+    "get_state": {
+      "service": "mdi:information"
+    }
+  }
+}

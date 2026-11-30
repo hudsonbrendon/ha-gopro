@@ -1,0 +1,253 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Adicionar GoPro",
+        "description": "Como você quer conectar?",
+        "menu_options": {
+          "ble_pick": "Bluetooth (pareia, coloca no Wi-Fi e ativa o acesso pela rede)",
+          "manual": "Manual (IP, senha e certificado)"
+        }
+      },
+      "discovery_confirm": {
+        "title": "{name} encontrada em {host}",
+        "description": "A câmera já está na sua rede. Pegue as credenciais pelo Bluetooth (recomendado) ou digite.",
+        "menu_options": {
+          "ble_credentials": "Pegar credenciais pelo Bluetooth",
+          "manual": "Digitar credenciais"
+        }
+      },
+      "ble_pick": {
+        "title": "Escolha a câmera",
+        "data": {
+          "ble_address": "Câmera"
+        }
+      },
+      "ble_setup": {
+        "title": "Configurar {name}",
+        "description": "Coloque a câmera em modo de pareamento (Preferências → Conexões → Conectar dispositivo). Preencha o Wi-Fi para a câmera entrar nele; deixe vazio se ela já estiver na sua rede.",
+        "data": {
+          "ssid": "Rede Wi-Fi (SSID)",
+          "wifi_password": "Senha do Wi-Fi"
+        }
+      },
+      "ble_credentials": {
+        "title": "Ler credenciais pelo Bluetooth",
+        "description": "Na primeira vez, coloque a câmera em modo de pareamento (Preferências → Conexões → Conectar dispositivo).",
+        "data": {
+          "ble_address": "Câmera"
+        }
+      },
+      "manual": {
+        "title": "Configuração manual",
+        "description": "Credenciais do acesso pela rede doméstica (COHN). O certificado é a CA raiz da câmera (PEM).",
+        "data": {
+          "host": "Endereço IP",
+          "username": "Usuário",
+          "password": "Senha",
+          "certificate": "Certificado (PEM)",
+          "ble_address": "Bluetooth (opcional, para acordar a câmera)"
+        }
+      },
+      "reauth": {
+        "title": "Credenciais mudaram",
+        "description": "A câmera recusou as credenciais salvas.",
+        "menu_options": {
+          "ble_credentials": "Pegar pelo Bluetooth",
+          "manual": "Digitar"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurar",
+        "menu_options": {
+          "ble_credentials": "Ler credenciais pelo Bluetooth",
+          "ble_setup": "Trocar a rede Wi-Fi pelo Bluetooth",
+          "manual": "Digitar credenciais"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Credenciais inválidas.",
+      "cannot_connect": "Não foi possível falar com a câmera.",
+      "ble_not_found": "Câmera não encontrada no Bluetooth (ligue e deixe perto de um adaptador/proxy Bluetooth).",
+      "ble_failed": "Falha na configuração pelo Bluetooth. Coloque a câmera em modo de pareamento e tente de novo."
+    },
+    "abort": {
+      "already_configured": "Esta câmera já está configurada.",
+      "no_ble_devices": "Nenhuma GoPro encontrada no Bluetooth.",
+      "reauth_successful": "Credenciais atualizadas.",
+      "reconfigure_successful": "Câmera reconfigurada."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções da GoPro",
+        "data": {
+          "scan_interval": "Intervalo de atualização ligada (s)",
+          "offline_interval": "Intervalo de atualização dormindo (s)",
+          "wake_on_command": "Acordar pelo Bluetooth ao enviar comando",
+          "auto_download": "Baixar toda captura nova automaticamente",
+          "download_dir": "Pasta de download"
+        }
+      }
+    }
+  },
+  "issues": {
+    "controller_unavailable": {
+      "title": "{name}: controle da câmera travado",
+      "description": "O servidor web da câmera responde, mas não consegue falar com o controlador de configurações (HTTP 503). Comandos e a maior parte das leituras falham até a câmera reiniciar de verdade: **tire a bateria por 10 segundos** e ligue de novo (o botão de power só suspende)."
+    }
+  },
+  "services": {
+    "set_setting": {
+      "name": "Definir configuração",
+      "description": "Muda qualquer configuração pelo id (opção por id ou nome).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Câmera",
+          "description": "Entrada da GoPro."
+        },
+        "setting": {
+          "name": "Id da configuração",
+          "description": "Id no schema da câmera."
+        },
+        "option": {
+          "name": "Opção",
+          "description": "Id ou nome da opção."
+        }
+      }
+    },
+    "load_preset": {
+      "name": "Carregar preset",
+      "description": "Ativa um preset pelo id.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Câmera",
+          "description": "Entrada da GoPro."
+        },
+        "preset_id": {
+          "name": "Id do preset",
+          "description": "Id nos atributos do select Preset."
+        }
+      }
+    },
+    "download_media": {
+      "name": "Baixar mídia",
+      "description": "Baixa um arquivo (padrão: última captura) para a pasta de mídia do Home Assistant.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Câmera",
+          "description": "Entrada da GoPro."
+        },
+        "path": {
+          "name": "Arquivo",
+          "description": "Pasta/arquivo no cartão."
+        },
+        "directory": {
+          "name": "Pasta",
+          "description": "Pasta de destino."
+        }
+      }
+    },
+    "delete_media": {
+      "name": "Apagar mídia",
+      "description": "Apaga um arquivo do cartão.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Câmera",
+          "description": "Entrada da GoPro."
+        },
+        "path": {
+          "name": "Arquivo",
+          "description": "Pasta/arquivo no cartão."
+        }
+      }
+    },
+    "delete_all_media": {
+      "name": "Apagar todas as mídias",
+      "description": "Apaga todos os arquivos do cartão.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Câmera",
+          "description": "Entrada da GoPro."
+        },
+        "confirm": {
+          "name": "Confirmação",
+          "description": "Digite APAGAR para confirmar."
+        }
+      }
+    },
+    "list_media": {
+      "name": "Listar mídias",
+      "description": "Devolve os arquivos do cartão.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Câmera",
+          "description": "Entrada da GoPro."
+        }
+      }
+    },
+    "request": {
+      "name": "Requisição direta",
+      "description": "Chama qualquer endpoint /gopro ou /gp e devolve a resposta.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Câmera",
+          "description": "Entrada da GoPro."
+        },
+        "path": {
+          "name": "Caminho",
+          "description": "Caminho do endpoint."
+        },
+        "params": {
+          "name": "Parâmetros",
+          "description": "Parâmetros da query."
+        }
+      }
+    },
+    "wake": {
+      "name": "Acordar",
+      "description": "Acorda a câmera pelo Bluetooth.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Câmera",
+          "description": "Entrada da GoPro."
+        }
+      }
+    },
+    "provision_wifi": {
+      "name": "Trocar Wi-Fi",
+      "description": "Move a câmera para outra rede Wi-Fi pelo Bluetooth.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Câmera",
+          "description": "Entrada da GoPro."
+        },
+        "ssid": {
+          "name": "Rede",
+          "description": "SSID."
+        },
+        "password": {
+          "name": "Senha",
+          "description": "Senha do Wi-Fi."
+        },
+        "new_certificate": {
+          "name": "Novo certificado",
+          "description": "Gera de novo o certificado HTTPS."
+        }
+      }
+    },
+    "get_state": {
+      "name": "Ler estado",
+      "description": "Devolve todos os status e configurações com nomes.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Câmera",
+          "description": "Entrada da GoPro."
+        }
+      }
+    }
+  }
+}

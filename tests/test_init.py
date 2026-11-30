@@ -1,0 +1,78 @@
+"""Setup, entities, actions and config flow."""
+
+from __future__ import annotations
+
+from homeassistant import config_entries
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from pygopro import GoProConnectionError
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.gopro.const import DOMAIN
+
+from .conftest import ENTRY_DATA
+
+
+async def _setup(hass: HomeAssistant) -> MockConfigEntry:
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="C0000000008832", data=ENTRY_DATA, title="GoPro MAX2")
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    return entry
+
+
+async def test_entities(hass: HomeAssistant, mock_api) -> None:
+    await _setup(hass)
+    assert hass.states.get("sensor.gopro_max2_bateria").state == "45"
+    assert hass.states.get("binary_sensor.gopro_max2_gravando").state == "off"
+    assert hass.states.get("binary_sensor.gopro_max2_online").state == "on"
+    res = hass.states.get("select.gopro_max2_resolucao")
+    assert res.state == "4K" and res.attributes["options"] == ["4K", "8K"]
+    assert hass.states.get("switch.gopro_max2_gps").state == "on"
+    assert hass.states.get("sensor.gopro_max2_modo_atual").state == "Video"
+    assert hass.states.get("sensor.gopro_max2_preset_ativo").state == "360 Video"
+    assert hass.states.get("sensor.gopro_max2_ultima_midia").state == "100GOPRO/GS010010.360"
+    assert hass.states.get("update.gopro_max2_firmware") is not None
+    assert hass.states.get("camera.gopro_max2") is not None
+
+
+async def test_actions(hass: HomeAssistant, mock_api) -> None:
+    await _setup(hass)
+    await hass.services.async_call("select", "select_option", {"entity_id": "select.gopro_max2_resolucao", "option": "8K"}, blocking=True)
+    mock_api.set_setting.assert_awaited_with(2, 31)
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.gopro_max2_gravar"}, blocking=True)
+    mock_api.shutter.assert_awaited_with(True)
+    await hass.services.async_call("button", "press", {"entity_id": "button.gopro_max2_marcar_destaque"}, blocking=True)
+    mock_api.tag_moment.assert_awaited()
+    await hass.services.async_call("switch", "turn_off", {"entity_id": "switch.gopro_max2_gps"}, blocking=True)
+    mock_api.set_setting.assert_awaited_with(83, 0)
+
+
+async def test_filters_hide_blocked_options(hass: HomeAssistant, mock_api) -> None:
+    await _setup(hass)
+    assert hass.states.get("select.gopro_max2_quadros_por_segundo").attributes["options"] == ["240", "30"]
+    await hass.services.async_call("select", "select_option", {"entity_id": "select.gopro_max2_resolucao", "option": "8K"}, blocking=True)
+    assert hass.states.get("select.gopro_max2_quadros_por_segundo").attributes["options"] == ["30"]
+
+
+async def test_offline_keeps_entities(hass: HomeAssistant, mock_api) -> None:
+    entry = await _setup(hass)
+    mock_api.get_state.side_effect = GoProConnectionError("asleep")
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.gopro_max2_online").state == "off"
+    assert hass.states.get("sensor.gopro_max2_bateria").state == "unavailable"
+    assert hass.states.get("sensor.gopro_max2_ultima_midia").state == "100GOPRO/GS010010.360"
+
+
+async def test_manual_flow(hass: HomeAssistant, mock_api) -> None:
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"next_step_id": "manual"})
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"],
+        {"host": "192.168.31.101", "username": "gopro", "password": "x", "certificate": ENTRY_DATA["certificate"], "ble_address": ""},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "GoPro MAX2"
+    assert result["result"].unique_id == "C0000000008832"

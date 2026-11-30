@@ -1,0 +1,51 @@
+"""GoPro integration (local: Camera on the Home Network + Bluetooth)."""
+
+from __future__ import annotations
+
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ConfigEntryNotReady
+from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.typing import ConfigType
+from pygopro import GoProError
+
+from .const import DOMAIN, PLATFORMS
+from .coordinator import GoProCoordinator
+from .media_view import async_register_views
+from .services import async_setup_services
+
+type GoProConfigEntry = ConfigEntry[GoProCoordinator]
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    async_setup_services(hass)
+    async_register_views(hass)
+    return True
+
+
+async def async_setup_entry(hass: HomeAssistant, entry: GoProConfigEntry) -> bool:
+    coordinator = GoProCoordinator(hass, entry)
+    try:
+        await coordinator.async_load()
+    except GoProError as err:
+        raise ConfigEntryNotReady(f"GoPro inacessível e sem cache: {err}") from err
+    entry.runtime_data = coordinator
+    await coordinator.async_refresh()
+    await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
+    return True
+
+
+async def _async_update_listener(hass: HomeAssistant, entry: GoProConfigEntry) -> None:
+    await hass.config_entries.async_reload(entry.entry_id)
+
+
+async def async_unload_entry(hass: HomeAssistant, entry: GoProConfigEntry) -> bool:
+    if entry.runtime_data.preview_active:
+        try:
+            await entry.runtime_data.api.stop_preview()
+        except GoProError:
+            pass
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)

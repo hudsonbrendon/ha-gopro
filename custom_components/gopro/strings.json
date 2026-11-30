@@ -1,0 +1,253 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Add a GoPro",
+        "description": "How do you want to connect?",
+        "menu_options": {
+          "ble_pick": "Bluetooth (pair, join Wi-Fi and enable home network access)",
+          "manual": "Manual (IP, password and certificate)"
+        }
+      },
+      "discovery_confirm": {
+        "title": "{name} found at {host}",
+        "description": "The camera is already on your network. Get its credentials over Bluetooth (recommended) or type them.",
+        "menu_options": {
+          "ble_credentials": "Get credentials over Bluetooth",
+          "manual": "Type credentials"
+        }
+      },
+      "ble_pick": {
+        "title": "Choose the camera",
+        "data": {
+          "ble_address": "Camera"
+        }
+      },
+      "ble_setup": {
+        "title": "Set up {name}",
+        "description": "Put the camera in pairing mode (Preferences → Connections → Connect Device). Fill the Wi-Fi to make the camera join it; leave it empty if the camera is already on your network.",
+        "data": {
+          "ssid": "Wi-Fi network (SSID)",
+          "wifi_password": "Wi-Fi password"
+        }
+      },
+      "ble_credentials": {
+        "title": "Read credentials over Bluetooth",
+        "description": "The first time, put the camera in pairing mode (Preferences → Connections → Connect Device).",
+        "data": {
+          "ble_address": "Camera"
+        }
+      },
+      "manual": {
+        "title": "Manual setup",
+        "description": "Home-network (COHN) credentials. The certificate is the camera root CA (PEM).",
+        "data": {
+          "host": "IP address",
+          "username": "Username",
+          "password": "Password",
+          "certificate": "Certificate (PEM)",
+          "ble_address": "Bluetooth (optional, to wake the camera)"
+        }
+      },
+      "reauth": {
+        "title": "Credentials changed",
+        "description": "The camera rejected the stored credentials.",
+        "menu_options": {
+          "ble_credentials": "Get them over Bluetooth",
+          "manual": "Type them"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure",
+        "menu_options": {
+          "ble_credentials": "Read credentials over Bluetooth",
+          "ble_setup": "Change Wi-Fi network over Bluetooth",
+          "manual": "Type credentials"
+        }
+      }
+    },
+    "error": {
+      "invalid_auth": "Invalid credentials.",
+      "cannot_connect": "Could not reach the camera.",
+      "ble_not_found": "Camera not found over Bluetooth (turn it on and keep it close to a Bluetooth adapter/proxy).",
+      "ble_failed": "Bluetooth setup failed. Put the camera in pairing mode and try again."
+    },
+    "abort": {
+      "already_configured": "This camera is already configured.",
+      "no_ble_devices": "No GoPro found over Bluetooth.",
+      "reauth_successful": "Credentials updated.",
+      "reconfigure_successful": "Camera reconfigured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "GoPro options",
+        "data": {
+          "scan_interval": "Poll interval while online (s)",
+          "offline_interval": "Poll interval while asleep (s)",
+          "wake_on_command": "Wake over Bluetooth when a command is sent",
+          "auto_download": "Download every new capture automatically",
+          "download_dir": "Download folder"
+        }
+      }
+    }
+  },
+  "issues": {
+    "controller_unavailable": {
+      "title": "{name}: camera control is stuck",
+      "description": "The camera web server answers, but it cannot reach its settings controller (HTTP 503). Commands and most readings fail until the camera really reboots: **remove the battery for 10 seconds** and turn it on again (the power button only suspends it)."
+    }
+  },
+  "services": {
+    "set_setting": {
+      "name": "Set setting",
+      "description": "Change any camera setting by id (option by id or name).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Camera",
+          "description": "GoPro config entry."
+        },
+        "setting": {
+          "name": "Setting id",
+          "description": "Setting id from the camera schema."
+        },
+        "option": {
+          "name": "Option",
+          "description": "Option id or display name."
+        }
+      }
+    },
+    "load_preset": {
+      "name": "Load preset",
+      "description": "Activate a preset by id.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Camera",
+          "description": "GoPro config entry."
+        },
+        "preset_id": {
+          "name": "Preset id",
+          "description": "Id from the Preset select attributes."
+        }
+      }
+    },
+    "download_media": {
+      "name": "Download media",
+      "description": "Download a file (default: last capture) to the Home Assistant media folder.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Camera",
+          "description": "GoPro config entry."
+        },
+        "path": {
+          "name": "File",
+          "description": "Folder/file on the SD card."
+        },
+        "directory": {
+          "name": "Folder",
+          "description": "Destination folder."
+        }
+      }
+    },
+    "delete_media": {
+      "name": "Delete media",
+      "description": "Delete one file from the SD card.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Camera",
+          "description": "GoPro config entry."
+        },
+        "path": {
+          "name": "File",
+          "description": "Folder/file on the SD card."
+        }
+      }
+    },
+    "delete_all_media": {
+      "name": "Delete all media",
+      "description": "Erase every file on the SD card.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Camera",
+          "description": "GoPro config entry."
+        },
+        "confirm": {
+          "name": "Confirmation",
+          "description": "Type APAGAR to confirm."
+        }
+      }
+    },
+    "list_media": {
+      "name": "List media",
+      "description": "Return the files on the SD card.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Camera",
+          "description": "GoPro config entry."
+        }
+      }
+    },
+    "request": {
+      "name": "Raw request",
+      "description": "Call any /gopro or /gp endpoint and return the answer.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Camera",
+          "description": "GoPro config entry."
+        },
+        "path": {
+          "name": "Path",
+          "description": "Endpoint path."
+        },
+        "params": {
+          "name": "Parameters",
+          "description": "Query parameters."
+        }
+      }
+    },
+    "wake": {
+      "name": "Wake",
+      "description": "Wake the camera over Bluetooth.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Camera",
+          "description": "GoPro config entry."
+        }
+      }
+    },
+    "provision_wifi": {
+      "name": "Change Wi-Fi",
+      "description": "Move the camera to another Wi-Fi network over Bluetooth.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Camera",
+          "description": "GoPro config entry."
+        },
+        "ssid": {
+          "name": "Network",
+          "description": "SSID."
+        },
+        "password": {
+          "name": "Password",
+          "description": "Wi-Fi password."
+        },
+        "new_certificate": {
+          "name": "New certificate",
+          "description": "Regenerate the HTTPS certificate."
+        }
+      }
+    },
+    "get_state": {
+      "name": "Get state",
+      "description": "Return every status and setting with names.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Camera",
+          "description": "GoPro config entry."
+        }
+      }
+    }
+  }
+}

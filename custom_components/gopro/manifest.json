@@ -1,0 +1,37 @@
+{
+  "domain": "gopro",
+  "name": "GoPro",
+  "bluetooth": [
+    {
+      "connectable": true,
+      "manufacturer_id": 754
+    },
+    {
+      "connectable": true,
+      "service_uuid": "0000fea6-0000-1000-8000-00805f9b34fb"
+    }
+  ],
+  "codeowners": [
+    "@hudsonbrendon"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "bluetooth_adapters",
+    "http",
+    "media_source"
+  ],
+  "documentation": "https://github.com/hudsonbrendon/ha-gopro",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/hudsonbrendon/ha-gopro/issues",
+  "loggers": [
+    "pygopro"
+  ],
+  "requirements": [
+    "python-gopro==0.1.0"
+  ],
+  "version": "0.1.0",
+  "zeroconf": [
+    "_gopro-web._tcp.local."
+  ]
+}
