@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import ssl
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
@@ -85,7 +86,7 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
 
     config_entry: ConfigEntry
 
-    def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
+    def __init__(self, hass: HomeAssistant, entry: ConfigEntry, ssl_context: ssl.SSLContext | None = None) -> None:
         self.scan_interval = timedelta(seconds=entry.options.get(OPT_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL))
         self.offline_interval = timedelta(seconds=entry.options.get(OPT_OFFLINE_INTERVAL, DEFAULT_OFFLINE_INTERVAL))
         super().__init__(hass, _LOGGER, config_entry=entry, name=f"{DOMAIN} {entry.title}", update_interval=self.scan_interval)
@@ -94,8 +95,12 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
             username=entry.data[CONF_USERNAME],
             password=entry.data[CONF_PASSWORD],
             certificate=entry.data[CONF_CERTIFICATE],
+            ssl_context=ssl_context,
             session=async_get_clientsession(hass),
         )
+        self._auth_failures = 0
+        self.preview_explicit = False
+        self.preview_since: datetime | None = None
         self.serial: str = entry.unique_id or ""
         self.keep_awake = False
         self.preview_active = False
@@ -171,9 +176,14 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
                 state = await self.api.get_legacy_status()
                 self._set_controller_ok(False)
         except GoProAuthError as err:
-            raise ConfigEntryAuthFailed(str(err)) from err
+            self._auth_failures += 1
+            if self._auth_failures >= 3:
+                raise ConfigEntryAuthFailed(str(err)) from err
+            data.last_error = str(err)
+            return data
         except GoProConnectionError as err:
             data.online = False
+            self.preview_active = False
             data.last_error = str(err)
             self.update_interval = self.offline_interval
             await self._maybe_firmware(data)
@@ -183,6 +193,7 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
             _LOGGER.debug("state read failed: %s", err)
             return data
 
+        self._auth_failures = 0
         old_status = data.state.status
         data.state = state
         data.online = True

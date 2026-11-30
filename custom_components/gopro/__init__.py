@@ -7,9 +7,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
-from pygopro import GoProError
+from pygopro import GoProError, build_ssl_context
 
-from .const import DOMAIN, PLATFORMS
+from .const import CONF_CERTIFICATE, DOMAIN, PLATFORMS
 from .coordinator import GoProCoordinator
 from .media_view import async_register_views
 from .services import async_setup_services
@@ -26,7 +26,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: GoProConfigEntry) -> bool:
-    coordinator = GoProCoordinator(hass, entry)
+    ssl_context = await hass.async_add_executor_job(build_ssl_context, entry.data[CONF_CERTIFICATE])
+    coordinator = GoProCoordinator(hass, entry, ssl_context)
     try:
         await coordinator.async_load()
     except GoProError as err:

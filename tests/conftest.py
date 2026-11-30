@@ -51,7 +51,9 @@ def auto_enable_custom_integrations(enable_custom_integrations):
 def mock_api() -> Generator[AsyncMock]:
     with patch("custom_components.gopro.coordinator.GoProHttp", autospec=True) as cls, patch(
         "custom_components.gopro.config_flow.GoProHttp", new=cls
-    ), patch("custom_components.gopro.coordinator.latest_for", AsyncMock(return_value=None)):
+    ), patch("custom_components.gopro.coordinator.latest_for", AsyncMock(return_value=None)), patch(
+        "custom_components.gopro.build_ssl_context", return_value=None
+    ), patch("custom_components.gopro.config_flow.build_ssl_context", return_value=None):
         api = cls.return_value
         api.host = ENTRY_DATA["host"]
         api.get_info.return_value = INFO

@@ -76,3 +76,24 @@ async def test_manual_flow(hass: HomeAssistant, mock_api) -> None:
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "GoPro MAX2"
     assert result["result"].unique_id == "C0000000008832"
+
+
+async def test_zeroconf_discovery(hass: HomeAssistant, mock_api) -> None:
+    from ipaddress import ip_address
+
+    from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+
+    info = ZeroconfServiceInfo(
+        ip_address=ip_address("192.168.31.101"),
+        ip_addresses=[ip_address("192.168.31.101")],
+        port=80,
+        hostname="C3524224658832.local.",
+        type="_gopro-web._tcp.local.",
+        name="C3524224658832._gopro-web._tcp.local.",
+        properties={"model": "0x40", "fw_version": "H24.02.01.34.00", "protocol_version": "1"},
+    )
+    result = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_ZEROCONF}, data=info)
+    assert result["type"] is FlowResultType.MENU, result
+    assert result["step_id"] == "discovery_confirm"
+    flows = hass.config_entries.flow.async_progress_by_handler(DOMAIN)
+    assert flows and flows[0]["context"]["unique_id"] == "C3524224658832"

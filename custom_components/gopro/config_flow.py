@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import ssl
 from collections.abc import Mapping
 from typing import Any
 
@@ -26,6 +27,7 @@ from pygopro import (
     GoProAuthError,
     GoProError,
     GoProHttp,
+    build_ssl_context,
 )
 
 from .const import (
@@ -51,7 +53,11 @@ PASSWORD_SELECTOR = selector.TextSelector(selector.TextSelectorConfig(type=selec
 
 
 async def validate_http(hass: HomeAssistant, host: str, username: str, password: str, certificate: str) -> CameraInfo:
-    api = GoProHttp(host, username=username, password=password, certificate=certificate, session=async_get_clientsession(hass))
+    try:
+        ctx = await hass.async_add_executor_job(build_ssl_context, certificate)
+    except ssl.SSLError as err:
+        raise GoProAuthError(f"invalid certificate: {err}") from err
+    api = GoProHttp(host, username=username, password=password, ssl_context=ctx, session=async_get_clientsession(hass))
     return await api.get_info()
 
 

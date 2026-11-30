@@ -151,9 +151,11 @@ class Preview(GoProEntity, SwitchEntity):
     async def async_turn_on(self, **kwargs: Any) -> None:
         await self.coordinator.async_run(self.coordinator.api.start_preview, refresh=False)
         self.coordinator.preview_active = True
+        self.coordinator.preview_explicit = True
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         self.coordinator.preview_active = False
+        self.coordinator.preview_explicit = False
         self.async_write_ha_state()
         await self.coordinator.async_run(self.coordinator.api.stop_preview, refresh=False)
