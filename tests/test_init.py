@@ -173,3 +173,23 @@ async def test_announcement_pokes_refresh(hass: HomeAssistant, mock_api) -> None
     c.async_poke("zeroconf")
     await hass.async_block_till_done()
     c.async_request_refresh.assert_not_awaited()
+
+
+async def test_record_switch_stays_usable_while_asleep(hass: HomeAssistant, mock_api) -> None:
+    from unittest.mock import AsyncMock
+
+    entry = MockConfigEntry(domain=DOMAIN, unique_id="C0000000008832", data={**ENTRY_DATA, "ble_address": "FE:48:E2:25:97:EB"})
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    c = entry.runtime_data
+    mock_api.get_state.side_effect = GoProConnectionError("asleep")
+    await c.async_refresh()
+    await c.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.gopro_max2_online").state == "off"
+    assert hass.states.get("switch.gopro_max2_gravar").state == "off"  # available, not "unavailable"
+    c.async_wake = AsyncMock()
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.gopro_max2_gravar"}, blocking=True)
+    c.async_wake.assert_awaited()
+    mock_api.shutter.assert_awaited_with(True)

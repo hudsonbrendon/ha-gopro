@@ -24,8 +24,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: GoProConfigEntry, async_
     api = c.api
     entities: list[SwitchEntity] = [ToggleSetting(c, sid) for sid, s in c.data.schema.settings.items() if s.is_toggle]
     entities += [
-        StatusSwitch(c, "record", "Gravar", "mdi:record-rec", 10, lambda on: api.shutter(on)),
-        StatusSwitch(c, "locate", "Localizar câmera", "mdi:map-marker-radius", 45, lambda on: api.locate(on)),
+        StatusSwitch(c, "record", "Gravar", "mdi:record-rec", 10, lambda on: api.shutter(on), wake=True),
+        StatusSwitch(c, "locate", "Localizar câmera", "mdi:map-marker-radius", 45, lambda on: api.locate(on), wake=True),
         StatusSwitch(c, "turbo", "Transferência turbo", "mdi:rocket-launch", 113, lambda on: api.set_turbo_transfer(on),
                      category=EntityCategory.CONFIG),
         KeepAwake(c),
@@ -86,8 +86,11 @@ class StatusSwitch(GoProEntity, SwitchEntity):
         status_id: int,
         action: Callable[[bool], Awaitable[Any]],
         category: EntityCategory | None = None,
+        wake: bool = False,
     ) -> None:
         super().__init__(coordinator, key)
+        # with Bluetooth configured, turning it on while the camera sleeps wakes it first
+        self.requires_online = not (wake and coordinator.ble_address)
         self._attr_name = name
         self._attr_icon = icon
         self._sid = status_id
@@ -96,6 +99,8 @@ class StatusSwitch(GoProEntity, SwitchEntity):
 
     @property
     def is_on(self) -> bool | None:
+        if not self.coordinator.data.online:
+            return False
         v = self.coordinator.data.state.status.get(self._sid)
         return None if v is None else bool(int(v))
 
