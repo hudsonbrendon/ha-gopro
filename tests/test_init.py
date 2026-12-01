@@ -62,6 +62,11 @@ async def test_offline_keeps_entities(hass: HomeAssistant, mock_api) -> None:
     mock_api.get_state.side_effect = GoProConnectionError("asleep")
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
+    # one lost poll is tolerated (no flapping)
+    assert hass.states.get("binary_sensor.gopro_max2_online").state == "on"
+    assert hass.states.get("sensor.gopro_max2_bateria").state == "45"
+    await entry.runtime_data.async_refresh()
+    await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.gopro_max2_online").state == "off"
     assert hass.states.get("sensor.gopro_max2_bateria").state == "unavailable"
     assert hass.states.get("sensor.gopro_max2_ultima_midia").state == "100GOPRO/GS010010.360"
@@ -146,3 +151,25 @@ async def test_controller_wedge_raises_repair_and_uses_legacy(hass: HomeAssistan
     await entry.runtime_data.async_refresh()
     await hass.async_block_till_done()
     assert ir.async_get(hass).async_get_issue(DOMAIN, "controller_unavailable_C0000000008832") is None
+
+
+async def test_announcement_pokes_refresh(hass: HomeAssistant, mock_api) -> None:
+    from unittest.mock import AsyncMock
+
+    entry = await _setup(hass)
+    c = entry.runtime_data
+    c.data.online = False
+    c.async_request_refresh = AsyncMock()
+    c.async_poke("zeroconf")
+    await hass.async_block_till_done()
+    c.async_request_refresh.assert_awaited()
+    c.async_request_refresh.reset_mock()
+    c.async_poke("bluetooth")
+    c.async_poke("bluetooth")  # rate limited
+    await hass.async_block_till_done()
+    assert c.async_request_refresh.await_count == 1
+    c.async_request_refresh.reset_mock()
+    c.data.online = True
+    c.async_poke("zeroconf")
+    await hass.async_block_till_done()
+    c.async_request_refresh.assert_not_awaited()

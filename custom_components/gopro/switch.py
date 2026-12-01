@@ -62,7 +62,9 @@ class ToggleSetting(GoProEntity, SwitchEntity):
         value = self._on if on else self._off
         await self.coordinator.async_run(lambda: self.coordinator.api.set_setting(self._sid, value), refresh=False)
         self.coordinator.data.state.settings[self._sid] = value
-        self.async_write_ha_state()
+        d = self.coordinator.data
+        d.blocked = d.schema.blocked_options(d.state.settings, d.state.status)
+        self.coordinator.async_update_listeners()
         await self.coordinator.async_request_refresh()
 
     async def async_turn_on(self, **kwargs: Any) -> None:

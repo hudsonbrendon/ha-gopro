@@ -11,6 +11,7 @@ import voluptuous as vol
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import (
     ConfigEntry,
+    ConfigEntryState,
     ConfigFlow,
     ConfigFlowResult,
     OptionsFlow,
@@ -106,6 +107,9 @@ class GoProConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_zeroconf(self, discovery_info: ZeroconfServiceInfo) -> ConfigFlowResult:
         serial = discovery_info.name.split(".")[0]
         host = str(discovery_info.ip_address)
+        for entry in self._async_current_entries(include_ignore=False):
+            if entry.unique_id == serial and entry.state is ConfigEntryState.LOADED:
+                entry.runtime_data.async_poke("zeroconf")
         await self.async_set_unique_id(serial)
         self._abort_if_unique_id_configured(updates={CONF_HOST: host})
         self._serial, self._host = serial, host

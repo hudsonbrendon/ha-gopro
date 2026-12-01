@@ -66,7 +66,12 @@ class SettingSelect(GoProEntity, SelectEntity):
     def options(self) -> list[str]:
         d = self.coordinator.data
         labels = self._labels()
-        allowed = d.schema.available_options(self._sid, d.state.settings, d.state.status) if d.online else list(labels)
+        if d.online:
+            blocked = d.blocked.get(self._sid, set())
+            current = d.state.settings.get(self._sid)
+            allowed = [o for o in labels if o not in blocked or o == current]
+        else:
+            allowed = list(labels)
         opts = [labels[o] for o in allowed if o in labels]
         cur = self.current_option
         if cur and cur not in opts:
@@ -95,7 +100,9 @@ class SettingSelect(GoProEntity, SelectEntity):
             raise HomeAssistantError(f"Opção inválida: {option}")
         await self.coordinator.async_run(lambda: self.coordinator.api.set_setting(self._sid, oid), refresh=False)
         self.coordinator.data.state.settings[self._sid] = oid
-        self.async_write_ha_state()
+        d = self.coordinator.data
+        d.blocked = d.schema.blocked_options(d.state.settings, d.state.status)
+        self.coordinator.async_update_listeners()
         await self.coordinator.async_request_refresh()
 
 

@@ -14,7 +14,7 @@ from typing import Any, TypeVar
 from homeassistant.components import bluetooth
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST, CONF_PASSWORD, CONF_USERNAME
-from homeassistant.core import CoreState, HomeAssistant
+from homeassistant.core import CoreState, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -64,6 +64,7 @@ T = TypeVar("T")
 STORE_VERSION = 1
 BLE_WAIT_SECONDS = 30
 FIRMWARE_RETRY = timedelta(minutes=30)
+BLE_POKE_EVERY = timedelta(seconds=60)
 
 
 @dataclass
@@ -82,6 +83,7 @@ class GoProData:
     last_error: str | None = None
     offload: dict[str, Any] = field(default_factory=dict)
     last_media_info: dict[str, Any] = field(default_factory=dict)
+    blocked: dict[int, set[int]] = field(default_factory=dict)
 
 
 class GoProCoordinator(DataUpdateCoordinator[GoProData]):
@@ -102,6 +104,7 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
             session=async_get_clientsession(hass),
         )
         self._auth_failures = 0
+        self._conn_failures = 0
         self.preview_explicit = False
         self.preview_since: datetime | None = None
         self.serial: str = entry.unique_id or ""
@@ -146,6 +149,7 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
             online = False
         presets = parse_presets(cached.get("presets") or {})
         self.data = GoProData(info=info, schema=schema, state=state, presets=presets, online=online)
+        self.data.blocked = schema.blocked_options(state.settings, state.status)
         if online:
             self.data.last_seen = dt_util.utcnow()
             await self._save_cache()
@@ -197,9 +201,14 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
             data.last_error = str(err)
             return data
         except GoProConnectionError as err:
+            data.last_error = str(err)
+            self._conn_failures += 1
+            if was_online and self._conn_failures < 2:
+                # one lost poll (Wi-Fi hiccup) must not flip ~200 entities to unavailable: retry soon
+                self.update_interval = timedelta(seconds=2)
+                return data
             data.online = False
             self.preview_active = False
-            data.last_error = str(err)
             self.update_interval = self.offline_interval
             await self._maybe_firmware(data)
             return data
@@ -209,8 +218,10 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
             return data
 
         self._auth_failures = 0
+        self._conn_failures = 0
         old_status = data.state.status
         data.state = state
+        data.blocked = data.schema.blocked_options(state.settings, state.status)
         data.online = True
         data.last_seen = dt_util.utcnow()
         data.last_error = None
@@ -317,6 +328,21 @@ class GoProCoordinator(DataUpdateCoordinator[GoProData]):
             self._last["firmware"] = dt_util.utcnow() - FIRMWARE_REFRESH + FIRMWARE_RETRY
             return
         self.async_update_listeners()
+
+    @callback
+    def async_poke(self, reason: str) -> None:
+        """The camera announced itself (mDNS/Bluetooth): poll now instead of waiting the offline interval."""
+        if self.data.online:
+            return
+        now = dt_util.utcnow()
+        if reason == "bluetooth":
+            # a sleeping camera keeps advertising (that is how it can be woken): at most one probe a minute
+            last = self._last.get("poke_bluetooth")
+            if last and now - last < BLE_POKE_EVERY:
+                return
+            self._last["poke_bluetooth"] = now
+        _LOGGER.debug("%s seen via %s, refreshing now", self.serial, reason)
+        self.config_entry.async_create_background_task(self.hass, self.async_request_refresh(), "gopro poke")
 
     # -- actions -------------------------------------------------------------------------------------
 
